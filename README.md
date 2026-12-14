@@ -1,6 +1,6 @@
 # mini-inference-engine
 
-An LLM serving engine built from scratch in PyTorch: a hand-written Qwen3 forward pass, a paged KV cache, a continuous-batching scheduler with preemption, and an OpenAI-compatible HTTP API, plus a benchmark against Hugging Face `generate()` on a Tesla T4.
+An LLM serving engine built from scratch in PyTorch: a hand-written Qwen3 forward pass, a paged KV cache, a continuous-batching scheduler with preemption, and an OpenAI-compatible HTTP API, plus a benchmark against Hugging Face `generate()` on a Tesla T4: **1.4x higher throughput** on the same GPU.
 
 The goal was to understand, and measure, what makes model serving fast.
 
@@ -25,7 +25,20 @@ pytest -m real -v           # real Qwen3-0.6B on CPU (~1.5 GB download, ~5 GB RA
 
 ## Results
 
-> GPU numbers come from `notebooks/engine_gpu_run.ipynb` on a Colab T4 and are saved in `benchmarks/engine_vs_hf.json`. *(Pending: run the notebook and fill this in.)*
+Same model (Qwen3-0.6B, fp16), same Tesla T4, same requests. Hugging Face `generate()` runs requests in arrival order in static batches of 32; the engine schedules them with continuous batching over a 100,256-token paged KV cache. Only each request's own output tokens count toward throughput.
+
+![Throughput: engine vs Hugging Face](benchmarks/engine_vs_hf.png)
+
+| Workload | Hugging Face | This engine | Speedup |
+|---|---:|---:|---:|
+| **Mixed**: 200 requests, prompts 64-512, outputs 64-256 tokens | 335 tok/s (94.6 s) | 458 tok/s (69.3 s) | **1.37x** |
+| **Uniform**: 128 requests, 128 + 128 tokens | 676 tok/s (24.2 s) | 950 tok/s (17.3 s) | **1.41x** |
+
+What the numbers say:
+
+- **The gain comes from batch size.** The paged cache let the engine keep about 124 requests decoding together on average (all 200 in flight at peak, zero preemptions), against Hugging Face's 32. Day 1 showed per-step cost barely grows with batch size, so more requests per step is close to free throughput.
+- **The engine's own steps are slower.** In the mixed workload the run averaged about 270 ms per step (69 s over 254 decode steps, prefill included) at ~124 requests: the gather in paged attention copies every request's history each step, and that cost grows with context length. A paged-attention kernel that reads blocks in place is the obvious next step.
+- **Fairness note:** Hugging Face could run larger static batches on uniform requests. Batch 32 was its comfortable size in the Day 1 measurements. Raw results: [`benchmarks/engine_vs_hf.json`](benchmarks/engine_vs_hf.json); reproduce with `notebooks/engine_gpu_run.ipynb`.
 
 ### Day 1: why a serving engine is needed
 

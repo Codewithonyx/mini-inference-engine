@@ -1,0 +1,82 @@
+{
+  "gpu": "Tesla T4",
+  "model": "Qwen/Qwen3-0.6B",
+  "dtype": "float16",
+  "hf_batch_size": 32,
+  "torch": "2.14.1+cu130",
+  "workloads": {
+    "mixed": {
+      "spec": {
+        "n": 200,
+        "prompt": [
+          64,
+          512
+        ],
+        "output": [
+          64,
+          256
+        ]
+      },
+      "hf": {
+        "system": "hf",
+        "seconds": 94.56,
+        "output_tokens_per_sec": 335.2,
+        "requests_per_sec": 2.12
+      },
+      "engine": {
+        "system": "engine",
+        "seconds": 69.26,
+        "output_tokens_per_sec": 457.7,
+        "requests_per_sec": 2.89,
+        "engine_stats": {
+          "prefill_steps": 8,
+          "decode_steps": 254,
+          "prefill_tokens": 60695,
+          "decode_tokens": 31500,
+          "avg_decode_batch": 124.0,
+          "max_running": 200,
+          "preemptions": 0,
+          "seconds": 69.253
+        }
+      },
+      "speedup": 1.37
+    },
+    "uniform": {
+      "spec": {
+        "n": 128,
+        "prompt": [
+          128,
+          128
+        ],
+        "output": [
+          128,
+          128
+        ]
+      },
+      "hf": {
+        "system": "hf",
+        "seconds": 24.24,
+        "output_tokens_per_sec": 675.8,
+        "requests_per_sec": 5.28
+      },
+      "engine": {
+        "system": "engine",
+        "seconds": 17.25,
+        "output_tokens_per_sec": 949.7,
+        "requests_per_sec": 7.42,
+        "engine_stats": {
+          "prefill_steps": 2,
+          "decode_steps": 127,
+          "prefill_tokens": 16384,
+          "decode_tokens": 16256,
+          "avg_decode_batch": 128.0,
+          "max_running": 128,
+          "preemptions": 0,
+          "seconds": 17.247
+        }
+      },
+      "speedup": 1.41
+    }
+  },
+  "kv_cache_tokens": 100256
+}
