@@ -23,6 +23,12 @@ pytest -m "not real" -v     # tiny random Qwen3, runs on CPU in seconds (and on 
 pytest -m real -v           # real Qwen3-0.6B on CPU (~1.5 GB download, ~5 GB RAM)
 ```
 
+On a Tesla T4 (fp16, `scripts/check_reference.py`):
+
+- All 23 tests pass on the GPU (the engine tests run on both CPU and CUDA).
+- The real Qwen3-0.6B reproduces Hugging Face's 64 greedy reference tokens exactly (64 / 64).
+- In the paged engine with 4 requests batched together, 3 requests matched their solo runs for all 64 tokens; the 4th diverged at token 48. That is the expected kind of float16 rounding difference between attention kernels (padded, masked batch vs a single sequence). The float32 tests show the batched, paged and preempted paths are exactly equivalent.
+
 ## Results
 
 Same model (Qwen3-0.6B, fp16), same Tesla T4, same requests. Hugging Face `generate()` runs requests in arrival order in static batches of 32; the engine schedules them with continuous batching over a 100,256-token paged KV cache. Only each request's own output tokens count toward throughput.
