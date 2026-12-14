@@ -1,0 +1,7 @@
+torch>=2.5
+transformers>=4.51
+pytest
+fastapi
+uvicorn
+httpx
+matplotlib
